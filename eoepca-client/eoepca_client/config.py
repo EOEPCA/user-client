@@ -17,6 +17,10 @@ _BUILTIN: dict[str, dict[str, str]] = {
         "realm": "eoepca",
         "client_id": "eoapi",
         "stac_url": "https://eoapi.develop.eoepca.org/stac",
+        "workspace_url": "https://workspace-api.develop.eoepca.org",
+        "workspace_bucket_pattern": "ws-{username}",
+        "s3_url": "https://minio.develop.eoepca.org",
+        "openeo_url": "https://eoapi.develop.eoepca.org/openeo",
     },
 }
 _ALIASES = {"develop.eoepca.org": "develop"}
@@ -36,6 +40,10 @@ class PlatformConfig(BaseModel):
     stac_url: str
     client_secret: str | None = None
     scope: str = DEFAULT_SCOPE
+    workspace_url: str | None = None
+    workspace_bucket_pattern: str | None = None
+    s3_url: str | None = None
+    openeo_url: str | None = None
 
     @property
     def iam_issuer(self) -> str:

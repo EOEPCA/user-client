@@ -28,6 +28,10 @@ def test_develop_defaults() -> None:
     assert cfg.realm == "eoepca"
     assert cfg.iam_issuer == "https://iam-auth.develop.eoepca.org/realms/eoepca"
     assert cfg.stac_url == "https://eoapi.develop.eoepca.org/stac"
+    assert cfg.workspace_url == "https://workspace-api.develop.eoepca.org"
+    assert cfg.workspace_bucket_pattern == "ws-{username}"
+    assert cfg.s3_url == "https://minio.develop.eoepca.org"
+    assert cfg.openeo_url == "https://eoapi.develop.eoepca.org/openeo"
 
 
 def test_resolve_alias() -> None:

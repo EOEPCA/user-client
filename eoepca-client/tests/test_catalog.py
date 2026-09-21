@@ -25,6 +25,11 @@ def test_platform_from_catalog_file() -> None:
     assert cfg.client_id == "eoapi"
     assert cfg.stac_url == "https://eoapi.develop.eoepca.org/stac"
     assert cfg.iam_issuer == "https://iam-auth.develop.eoepca.org/realms/eoepca"
+    assert cfg.workspace_url == "https://workspace-api.develop.eoepca.org"
+    assert cfg.workspace_bucket_pattern == "ws-{username}"
+    assert cfg.s3_url == "https://minio.develop.eoepca.org"
+    # Picks the titiler-openeo backend among multiple openeo targets.
+    assert cfg.openeo_url == "https://eoapi.develop.eoepca.org/openeo"
 
 
 def test_resolve_platform_from_catalog_file() -> None:
@@ -95,6 +100,23 @@ def test_missing_stac(tmp_path: Path) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(EoepcaError, match="no STAC service"):
         platform_from_catalog(str(path))
+
+
+def test_missing_optional_rels(tmp_path: Path) -> None:
+    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    for rel in (
+        "https://eoepca.org/rel/workspace-api",
+        "https://eoepca.org/rel/s3",
+        "https://eoepca.org/rel/openeo",
+    ):
+        data["linkset"][0].pop(rel)
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    cfg = platform_from_catalog(str(path))
+    assert cfg.workspace_url is None
+    assert cfg.workspace_bucket_pattern is None
+    assert cfg.s3_url is None
+    assert cfg.openeo_url is None
 
 
 @respx.mock

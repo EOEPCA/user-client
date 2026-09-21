@@ -14,6 +14,9 @@ from eoepca_client.stac_tx import EoepcaError, http_error
 
 ISSUER_REL = "http://openid.net/specs/connect/1.0/issuer"
 DATA_REL = "data"
+WORKSPACE_REL = "https://eoepca.org/rel/workspace-api"
+S3_REL = "https://eoepca.org/rel/s3"
+OPENEO_REL = "https://eoepca.org/rel/openeo"
 CATALOG_SUFFIX = "/.well-known/api-catalog"
 
 
@@ -74,12 +77,41 @@ def _stac_url(ctx: dict[str, Any]) -> str:
     return str(candidates[0]["href"])
 
 
+def _first_target(ctx: dict[str, Any], rel: str) -> dict[str, Any] | None:
+    targets = ctx.get(rel) or []
+    return cast(dict[str, Any], targets[0]) if targets else None
+
+
+def _workspace_fields(ctx: dict[str, Any]) -> tuple[str | None, str | None]:
+    """Optional: (workspace-api href, raw eoepca:naming.pattern)."""
+    target = _first_target(ctx, WORKSPACE_REL)
+    if target is None:
+        return None, None
+    naming = target.get("eoepca:naming") or {}
+    return str(target["href"]), naming.get("pattern")
+
+
+def _s3_url(ctx: dict[str, Any]) -> str | None:
+    """Optional: S3 endpoint href."""
+    target = _first_target(ctx, S3_REL)
+    return str(target["href"]) if target else None
+
+
+def _openeo_url(ctx: dict[str, Any]) -> str | None:
+    """Optional: the titiler-openeo backend href among openeo rel targets."""
+    for target in ctx.get(OPENEO_REL) or []:
+        if target.get("eoepca:backend_id") == "titiler-openeo":
+            return str(target["href"])
+    return None
+
+
 def platform_from_catalog(source: str) -> PlatformConfig:
     """Build a PlatformConfig from a local catalog file, URL, or domain."""
     data = _load_json(source)
     ctx = _link_context(data)
     keycloak_url, realm, client_id = _issuer_fields(ctx)
     stac_url = _stac_url(ctx)
+    workspace_url, workspace_bucket_pattern = _workspace_fields(ctx)
     anchor = str(ctx["anchor"])
     name = urlparse(anchor).hostname or anchor
     return PlatformConfig(
@@ -88,4 +120,8 @@ def platform_from_catalog(source: str) -> PlatformConfig:
         realm=realm,
         client_id=client_id,
         stac_url=stac_url,
+        workspace_url=workspace_url,
+        workspace_bucket_pattern=workspace_bucket_pattern,
+        s3_url=_s3_url(ctx),
+        openeo_url=_openeo_url(ctx),
     )
