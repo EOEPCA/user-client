@@ -189,6 +189,50 @@ def test_stac_collections_json(mock_client: MagicMock) -> None:
     assert json.loads(result.output)[0]["id"] == "coll-1"
 
 
+@respx.mock
+def test_workspace_info(token_file: Path) -> None:
+    respx.get("https://workspace-api.develop.eoepca.org/workspaces/ws-demo-user").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "name": "ws-demo-user",
+                "storage": {
+                    "credentials": {
+                        "bucketname": "ws-demo-user",
+                        "access": "AKIA...",
+                        "secret": "s3cr3t",
+                        "endpoint": "https://minio.develop.eoepca.org",
+                        "region": "eoepca-demo",
+                    }
+                },
+            },
+        )
+    )
+    payload = {
+        "preferred_username": "demo-user",
+        "iss": "https://iam.example.com/realms/eoepca",
+        "exp": int(time.time()) + 3600,
+    }
+    token = jwt.encode(payload, "secret", algorithm="HS256")
+    token_file.write_text(
+        json.dumps(
+            {
+                "develop": TokenSet(
+                    access_token=token,
+                    expires_at=int(time.time()) + 3600,
+                    platform="develop",
+                ).model_dump()
+            }
+        ),
+        encoding="utf-8",
+    )
+    with patch("eoepca_client.auth.token_path", return_value=token_file):
+        result = runner.invoke(app, ["workspace", "info"])
+    assert result.exit_code == 0
+    assert "ws-demo-user" in result.output
+    assert "s3cr3t" not in result.output
+
+
 def test_cli_help_and_version() -> None:
     assert "login" in runner.invoke(app, ["--help"]).output
     assert "0.1.0" in runner.invoke(app, ["--version"]).output

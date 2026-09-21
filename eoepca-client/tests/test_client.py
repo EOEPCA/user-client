@@ -63,6 +63,28 @@ def test_stac_client_no_bearer(mock_open: MagicMock, tmp_path: Path) -> None:
     assert mock_open.call_args.kwargs["headers"] is None
 
 
+def test_workspace_sends_bearer(tmp_path: Path) -> None:
+    token_path = tmp_path / "tokens.json"
+    tokens = TokenSet(
+        access_token="test-bearer",
+        expires_at=9999999999,
+        platform="develop",
+    )
+    token_path.write_text(
+        json.dumps({"develop": tokens.model_dump()}), encoding="utf-8"
+    )
+    with patch("eoepca_client.auth.token_path", return_value=token_path):
+        ws = Client("develop").workspace
+    assert ws._bearer == "test-bearer"
+
+
+def test_workspace_no_bearer(tmp_path: Path) -> None:
+    missing = tmp_path / "missing.json"
+    with patch("eoepca_client.auth.token_path", return_value=missing):
+        ws = Client("develop").workspace
+    assert ws._bearer is None
+
+
 def test_profile_uses_eoapi_client() -> None:
     assert resolve_platform("develop").client_id == "eoapi"
 

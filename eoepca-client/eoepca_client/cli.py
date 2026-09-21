@@ -25,6 +25,8 @@ stac_cli = typer.Typer(help="STAC commands.", no_args_is_help=True)
 item_cli = typer.Typer(help="STAC item transactions.")
 stac_cli.add_typer(item_cli, name="item")
 app.add_typer(stac_cli, name="stac")
+workspace_cli = typer.Typer(help="Workspace commands.", no_args_is_help=True)
+app.add_typer(workspace_cli, name="workspace")
 
 console = Console()
 err_console = Console(stderr=True)
@@ -274,6 +276,30 @@ def stac_item_rm(
     platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
 ) -> None:
     Client(platform).eoapi.stac_transactions.delete_item(collection, item_id)
+
+
+@workspace_cli.command("info")
+@_handle_errors
+def workspace_info(
+    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    output: Annotated[
+        OutputFormat, typer.Option("-o", "--output")
+    ] = OutputFormat.table,
+) -> None:
+    creds = Client(platform).workspace.credentials()
+    if output == OutputFormat.json:
+        _print_json(creds)
+    else:
+        _print_table(
+            [
+                {
+                    "bucket": creds.bucketname,
+                    "endpoint": creds.endpoint,
+                    "region": creds.region,
+                }
+            ],
+            [("bucket", "Bucket"), ("endpoint", "Endpoint"), ("region", "Region")],
+        )
 
 
 if __name__ == "__main__":

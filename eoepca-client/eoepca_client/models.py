@@ -13,6 +13,14 @@ class TokenSet(BaseModel):
     platform: str
 
 
+class S3Credentials(BaseModel):
+    bucketname: str
+    access: str
+    secret: str
+    endpoint: str
+    region: str
+
+
 class StacItemRef(BaseModel):
     id: str
     collection: str | None = None

@@ -10,6 +10,7 @@ import pystac_client
 from eoepca_client import auth
 from eoepca_client.config import PlatformConfig, resolve_platform
 from eoepca_client.stac_tx import StacTx, http_error
+from eoepca_client.workspace import Workspace
 
 
 class EoApi:
@@ -59,6 +60,10 @@ class Client:
     @property
     def eoapi(self) -> EoApi:
         return self._eoapi
+
+    @property
+    def workspace(self) -> Workspace:
+        return Workspace(self._profile, bearer=auth.get_bearer(self._profile))
 
     def login(
         self, *, username: str | None = None, password: str | None = None
