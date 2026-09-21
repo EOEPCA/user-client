@@ -8,10 +8,19 @@ Client library and CLI for EOEPCA.
 
 ## Quickstart
 
-Install with [uv](https://docs.astral.sh/uv/):
+Install with [uv](https://docs.astral.sh/uv/) (Python 3.12+).
+
+From PyPI (when published):
 
 ```bash
 uv tool install eoepca-client
+```
+
+From this repository (current option — the package is not on PyPI yet):
+
+```bash
+cd eoepca-client
+uv tool install .
 ```
 
 Or add to a project and use `uv run`:
@@ -72,7 +81,8 @@ Use `--output json` on any command for machine-readable output.
 
 ```bash
 eoepca stac collections -p ./api-catalog.json
-eoepca login -p https://develop.eoepca.org/.well-known/api-catalog
+eoepca login -p develop                              # built-in develop config
+eoepca login -p https://<deployment>/.well-known/api-catalog
 eoepca whoami -p staging.example.org
 ```
 

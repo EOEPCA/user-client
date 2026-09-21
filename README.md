@@ -15,17 +15,24 @@ Full documentation: [Read the Docs](https://eoepca.readthedocs.io/projects/user-
 
 ## Quick start
 
-Fetch the catalog for a deployment:
+Fetch the catalog for a deployment (when it serves `/.well-known/api-catalog`):
 
 ```bash
-curl -sS https://develop.eoepca.org/.well-known/api-catalog | jq .
+curl -sS https://<deployment>/.well-known/api-catalog | jq .
 ```
 
-Or use the Python client:
+The develop deployment does not serve that endpoint yet; inspect the reference document instead:
 
 ```bash
-uv tool install eoepca-client
-eoepca login -p develop
+jq . docs/api/schema/example.json
+```
+
+Use the Python client (requires [uv](https://docs.astral.sh/uv/) and Python 3.12+):
+
+```bash
+cd eoepca-client
+uv tool install .          # not on PyPI yet — install from this repo
+eoepca login -p develop    # built-in develop endpoints; prompts for credentials
 eoepca whoami
 ```
 
