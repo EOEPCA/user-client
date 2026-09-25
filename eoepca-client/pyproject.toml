@@ -37,11 +37,15 @@ eoepca = "eoepca_client.cli:app"
 s3 = [
     "boto3>=1.34",
 ]
+processing = [
+    "openeo>=0.38",
+]
 test = [
     "pytest>=8.4.2",
     "pytest-cov",
     "respx>=0.22.0",
     "boto3>=1.34",
+    "openeo>=0.38",
 ]
 dev = [
     "pre-commit",

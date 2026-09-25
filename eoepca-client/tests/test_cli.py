@@ -233,6 +233,30 @@ def test_workspace_info(token_file: Path) -> None:
     assert "s3cr3t" not in result.output
 
 
+@respx.mock
+def test_stac_asset_download(token_file: Path, tmp_path: Path) -> None:
+    item = {
+        "id": "item-1",
+        "collection": "coll-1",
+        "assets": {
+            "data": {"href": f"{STAC_URL}/collections/coll-1/items/item-1/data"}
+        },
+    }
+    respx.get(f"{STAC_URL}/collections/coll-1/items/item-1").mock(
+        return_value=httpx.Response(200, json=item)
+    )
+    respx.get(f"{STAC_URL}/collections/coll-1/items/item-1/data").mock(
+        return_value=httpx.Response(200, content=b"asset-bytes")
+    )
+    dest = tmp_path / "out.bin"
+    with patch("eoepca_client.auth.token_path", return_value=token_file):
+        result = runner.invoke(
+            app, ["stac", "asset", "download", "coll-1", "item-1", "data", str(dest)]
+        )
+    assert result.exit_code == 0
+    assert dest.read_bytes() == b"asset-bytes"
+
+
 def test_cli_help_and_version() -> None:
     assert "login" in runner.invoke(app, ["--help"]).output
     assert "0.1.0" in runner.invoke(app, ["--version"]).output
@@ -262,3 +286,38 @@ def test_stac_collections_from_catalog_file() -> None:
 )
 def test_expires_in(offset: int, expected: str) -> None:
     assert _expires_in(int(time.time()) + offset) == expected
+
+
+@patch("eoepca_client.cli.Client")
+def test_process_list(mock_client: MagicMock) -> None:
+    mock_client.return_value.processing.list_processes.return_value = [
+        {"id": "ndvi", "description": "Normalized difference vegetation index"}
+    ]
+    result = runner.invoke(app, ["process", "list"])
+    assert result.exit_code == 0
+    assert "ndvi" in result.output
+
+
+@patch("eoepca_client.cli.Client")
+def test_process_download(mock_client: MagicMock, tmp_path: Path) -> None:
+    dest = tmp_path / "out.png"
+    mock_client.return_value.processing.download.return_value = dest
+    result = runner.invoke(app, ["process", "download", "graph.json", str(dest)])
+    assert result.exit_code == 0
+    assert str(dest) in result.output
+    mock_client.return_value.processing.download.assert_called_once_with(
+        "graph.json", dest
+    )
+
+
+@patch("eoepca_client.cli.Client")
+def test_s3_upload(mock_client: MagicMock, tmp_path: Path) -> None:
+    mock_client.return_value.workspace.upload_file.return_value = (
+        "s3://ws-demo/result.tif"
+    )
+    local = tmp_path / "result.tif"
+    local.write_bytes(b"data")
+    result = runner.invoke(app, ["s3", "upload", str(local)])
+    assert result.exit_code == 0
+    assert "s3://ws-demo/result.tif" in result.output
+    mock_client.return_value.workspace.upload_file.assert_called_once_with(local, None)

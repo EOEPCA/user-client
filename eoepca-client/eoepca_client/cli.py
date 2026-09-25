@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 from enum import StrEnum
 from importlib.metadata import version
+from pathlib import Path
 from typing import Annotated, Any, NoReturn, ParamSpec, TypeVar
 
 import typer
@@ -24,9 +25,15 @@ app = typer.Typer(name="eoepca", no_args_is_help=True)
 stac_cli = typer.Typer(help="STAC commands.", no_args_is_help=True)
 item_cli = typer.Typer(help="STAC item transactions.")
 stac_cli.add_typer(item_cli, name="item")
+asset_cli = typer.Typer(help="STAC asset downloads.")
+stac_cli.add_typer(asset_cli, name="asset")
 app.add_typer(stac_cli, name="stac")
 workspace_cli = typer.Typer(help="Workspace commands.", no_args_is_help=True)
 app.add_typer(workspace_cli, name="workspace")
+process_cli = typer.Typer(help="openEO processing commands.", no_args_is_help=True)
+app.add_typer(process_cli, name="process")
+s3_cli = typer.Typer(help="S3 object storage commands.", no_args_is_help=True)
+app.add_typer(s3_cli, name="s3")
 
 console = Console()
 err_console = Console(stderr=True)
@@ -278,6 +285,19 @@ def stac_item_rm(
     Client(platform).eoapi.stac_transactions.delete_item(collection, item_id)
 
 
+@asset_cli.command("download")
+@_handle_errors
+def stac_asset_download(
+    collection: Annotated[str, typer.Argument()],
+    item_id: Annotated[str, typer.Argument()],
+    asset_key: Annotated[str, typer.Argument()],
+    dest: Annotated[Path, typer.Argument()],
+    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+) -> None:
+    path = Client(platform).eoapi.download_asset(collection, item_id, asset_key, dest)
+    typer.echo(str(path))
+
+
 @workspace_cli.command("info")
 @_handle_errors
 def workspace_info(
@@ -300,6 +320,60 @@ def workspace_info(
             ],
             [("bucket", "Bucket"), ("endpoint", "Endpoint"), ("region", "Region")],
         )
+
+
+@process_cli.command("list")
+@_handle_errors
+def process_list(
+    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    output: Annotated[
+        OutputFormat, typer.Option("-o", "--output")
+    ] = OutputFormat.table,
+) -> None:
+    processes = Client(platform).processing.list_processes()
+    if output == OutputFormat.json:
+        _print_json(processes)
+    else:
+        _print_table(
+            [
+                {
+                    "id": p.get("id", ""),
+                    "description": (p.get("description") or "")[:60],
+                }
+                for p in processes
+            ],
+            [("id", "ID"), ("description", "Description")],
+        )
+
+
+@process_cli.command("download")
+@_handle_errors
+def process_download(
+    graph: Annotated[
+        str, typer.Argument(help="Process graph: file path, URL, or inline JSON.")
+    ],
+    dest: Annotated[Path, typer.Argument()],
+    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+) -> None:
+    path = Client(platform).processing.download(graph, dest)
+    typer.echo(str(path))
+
+
+@s3_cli.command("upload")
+@_handle_errors
+def s3_upload(
+    local_path: Annotated[Path, typer.Argument()],
+    key: Annotated[str | None, typer.Argument()] = None,
+    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    output: Annotated[
+        OutputFormat, typer.Option("-o", "--output")
+    ] = OutputFormat.table,
+) -> None:
+    uri = Client(platform).workspace.upload_file(local_path, key)
+    if output == OutputFormat.json:
+        _print_json({"uri": uri})
+    else:
+        typer.echo(uri)
 
 
 if __name__ == "__main__":

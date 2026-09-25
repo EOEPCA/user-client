@@ -62,6 +62,21 @@ eoepca stac item add <collection-id> ./item.geojson
 eoepca stac item rm <collection-id> <item-id>
 ```
 
+`stac item add` accepts either a local file path or a URL for the item body
+— use whichever is convenient.
+
+Download an asset from an item:
+
+```bash
+eoepca stac asset download <collection-id> <item-id> <asset-key> ./out.tif
+```
+
+Upload a local file to your workspace bucket:
+
+```bash
+eoepca s3 upload ./out.tif result.tif   # key defaults to the file's basename
+```
+
 Check who you are logged in as:
 
 ```bash
@@ -91,6 +106,8 @@ The catalog supplies the OIDC issuer (`eoepca:default_client_id`, realm) and the
 ## Library usage
 
 ```python
+from pathlib import Path
+
 from eoepca_client import Client
 
 c = Client(platform="develop")
@@ -109,6 +126,10 @@ for item in search.items():
 tx = c.eoapi.stac_transactions
 created = tx.add_item("my-coll", "./item.geojson")
 tx.delete_item("my-coll", created.id)
+
+# Process (openEO) and store the result in your workspace bucket
+result_path = c.processing.download(graph, Path("/tmp/result.tif"))
+uri = c.workspace.upload_file(result_path)
 ```
 
 ## Installation (development)

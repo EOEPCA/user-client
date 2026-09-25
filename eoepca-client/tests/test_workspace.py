@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import sys
 import time
+from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import httpx
 import jwt
@@ -108,3 +110,33 @@ def test_s3_client_requires_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "boto3", None)
     with pytest.raises(EoepcaError, match=r"eoepca-client\[s3\]"):
         Workspace(PROFILE, bearer=BEARER).s3_client()
+
+
+@respx.mock
+@patch("boto3.client")
+def test_upload_file_default_key(mock_boto3_client: MagicMock, tmp_path: Path) -> None:
+    respx.get(WORKSPACE_URL).mock(
+        return_value=httpx.Response(200, json=CREDENTIALS_BODY)
+    )
+    local = tmp_path / "result.tif"
+    local.write_bytes(b"data")
+    uri = Workspace(PROFILE, bearer=BEARER).upload_file(local)
+    mock_boto3_client.return_value.upload_file.assert_called_once_with(
+        str(local), "ws-demo-user", "result.tif"
+    )
+    assert uri == "s3://ws-demo-user/result.tif"
+
+
+@respx.mock
+@patch("boto3.client")
+def test_upload_file_explicit_key(mock_boto3_client: MagicMock, tmp_path: Path) -> None:
+    respx.get(WORKSPACE_URL).mock(
+        return_value=httpx.Response(200, json=CREDENTIALS_BODY)
+    )
+    local = tmp_path / "result.tif"
+    local.write_bytes(b"data")
+    uri = Workspace(PROFILE, bearer=BEARER).upload_file(local, key="prefix/out.tif")
+    mock_boto3_client.return_value.upload_file.assert_called_once_with(
+        str(local), "ws-demo-user", "prefix/out.tif"
+    )
+    assert uri == "s3://ws-demo-user/prefix/out.tif"

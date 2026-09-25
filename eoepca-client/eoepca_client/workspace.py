@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -42,6 +43,11 @@ class Workspace:
             aws_secret_access_key=creds.secret,
             region_name=creds.region,
         )
+
+    def upload_file(self, path: Path, key: str | None = None) -> str:
+        key = key or path.name
+        self.s3_client().upload_file(str(path), self.bucket_name, key)
+        return f"s3://{self.bucket_name}/{key}"
 
     def _fetch(self) -> S3Credentials:
         if not self._profile.workspace_url:
