@@ -13,7 +13,7 @@ import respx
 from eoepca_client.client import Client
 from eoepca_client.config import resolve_platform
 from eoepca_client.models import TokenSet
-from eoepca_client.stac_tx import NotFoundError
+from eoepca_client.stac_tx import EoepcaError, NotFoundError
 
 STAC_URL = "https://eoapi.develop.eoepca.org/stac"
 ITEM_WITH_ASSET = {
@@ -174,6 +174,25 @@ def test_download_asset_strips_bearer_cross_host(tmp_path: Path) -> None:
             "coll-1", "item-1", "data", tmp_path / "out.bin"
         )
     assert "Authorization" not in asset_route.calls.last.request.headers
+
+
+@respx.mock
+def test_download_asset_unsupported_scheme() -> None:
+    item = {
+        "id": "item-1",
+        "collection": "coll-1",
+        "assets": {
+            "data": {"href": "file:///eodata/sentinel/example.jp2"},
+        },
+    }
+    route = respx.get(f"{STAC_URL}/collections/coll-1/items/item-1").mock(
+        return_value=httpx.Response(200, json=item)
+    )
+    with pytest.raises(EoepcaError, match="unsupported scheme"):
+        Client("develop").eoapi.download_asset(
+            "coll-1", "item-1", "data", Path("out.bin")
+        )
+    assert route.call_count == 1
 
 
 @respx.mock

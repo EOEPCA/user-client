@@ -53,11 +53,18 @@ def test_list_processes(mock_connect: MagicMock) -> None:
 def test_download(mock_connect: MagicMock, tmp_path: Path) -> None:
     dest = tmp_path / "out" / "result.png"
     graph = {"process_graph": {}}
-    path = Processing(PROFILE, bearer=None).download(graph, dest)
+    path = Processing(PROFILE, bearer="test-bearer").download(graph, dest)
     assert path == dest
     assert dest.parent.is_dir()
     connection = mock_connect.return_value
-    connection.download.assert_called_once_with(graph, outputfile=dest)
+    connection.download.assert_called_once_with(graph, outputfile=dest, validate=False)
+
+
+@patch("openeo.connect")
+def test_download_requires_login(mock_connect: MagicMock, tmp_path: Path) -> None:
+    with pytest.raises(AuthError, match="Not logged in"):
+        Processing(PROFILE, bearer=None).download({}, tmp_path / "out.bin")
+    mock_connect.return_value.download.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -70,7 +77,7 @@ def test_download_maps_api_errors(
 ) -> None:
     mock_connect.return_value.download.side_effect = _api_error(status)
     with pytest.raises(exc_type):
-        Processing(PROFILE, bearer=None).download({}, tmp_path / "out.bin")
+        Processing(PROFILE, bearer="test-bearer").download({}, tmp_path / "out.bin")
 
 
 def test_requires_extra(monkeypatch: pytest.MonkeyPatch) -> None:

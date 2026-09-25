@@ -91,10 +91,12 @@ def _workspace_fields(ctx: dict[str, Any]) -> tuple[str | None, str | None]:
     return str(target["href"]), naming.get("pattern")
 
 
-def _s3_url(ctx: dict[str, Any]) -> str | None:
-    """Optional: S3 endpoint href."""
+def _s3_fields(ctx: dict[str, Any]) -> tuple[str | None, bool | None]:
+    """Optional: (S3 endpoint href, eoepca:virtual_hosting)."""
     target = _first_target(ctx, S3_REL)
-    return str(target["href"]) if target else None
+    if target is None:
+        return None, None
+    return str(target["href"]), target.get("eoepca:virtual_hosting")
 
 
 def _openeo_url(ctx: dict[str, Any]) -> str | None:
@@ -112,6 +114,7 @@ def platform_from_catalog(source: str) -> PlatformConfig:
     keycloak_url, realm, client_id = _issuer_fields(ctx)
     stac_url = _stac_url(ctx)
     workspace_url, workspace_bucket_pattern = _workspace_fields(ctx)
+    s3_url, s3_virtual_hosting = _s3_fields(ctx)
     anchor = str(ctx["anchor"])
     name = urlparse(anchor).hostname or anchor
     return PlatformConfig(
@@ -122,6 +125,7 @@ def platform_from_catalog(source: str) -> PlatformConfig:
         stac_url=stac_url,
         workspace_url=workspace_url,
         workspace_bucket_pattern=workspace_bucket_pattern,
-        s3_url=_s3_url(ctx),
+        s3_url=s3_url,
+        s3_virtual_hosting=s3_virtual_hosting,
         openeo_url=_openeo_url(ctx),
     )

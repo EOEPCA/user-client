@@ -28,6 +28,7 @@ def test_platform_from_catalog_file() -> None:
     assert cfg.workspace_url == "https://workspace-api.develop.eoepca.org"
     assert cfg.workspace_bucket_pattern == "ws-{username}"
     assert cfg.s3_url == "https://minio.develop.eoepca.org"
+    assert cfg.s3_virtual_hosting is False
     # Picks the titiler-openeo backend among multiple openeo targets.
     assert cfg.openeo_url == "https://eoapi.develop.eoepca.org/openeo"
 
@@ -116,6 +117,7 @@ def test_missing_optional_rels(tmp_path: Path) -> None:
     assert cfg.workspace_url is None
     assert cfg.workspace_bucket_pattern is None
     assert cfg.s3_url is None
+    assert cfg.s3_virtual_hosting is None
     assert cfg.openeo_url is None
 
 

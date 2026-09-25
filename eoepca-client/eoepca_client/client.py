@@ -12,7 +12,13 @@ import pystac_client
 from eoepca_client import auth
 from eoepca_client.config import PlatformConfig, resolve_platform
 from eoepca_client.processing import Processing
-from eoepca_client.stac_tx import NotFoundError, StacTx, http_error
+from eoepca_client.stac_tx import (
+    EoepcaError,
+    NotFoundError,
+    StacTx,
+    get_json,
+    http_error,
+)
 from eoepca_client.workspace import Workspace
 
 
@@ -32,13 +38,8 @@ class EoApi:
     def list_collections(self) -> list[dict[str, Any]]:
         """List collections via HTTP (avoids pystac strict typing on /collections)."""
         url = f"{self._client.profile.stac_url.rstrip('/')}/collections"
-        with httpx.Client(
-            headers=self._headers(), timeout=60.0, follow_redirects=True
-        ) as client:
-            response = client.get(url)
-        if not response.is_success:
-            raise http_error(response.status_code, response.text or f"GET {url} failed")
-        return list(response.json().get("collections") or [])
+        data = get_json(url, headers=self._headers(), timeout=60.0)
+        return list(data.get("collections") or [])
 
     @property
     def stac_transactions(self) -> StacTx:
@@ -53,22 +54,22 @@ class EoApi:
             f"{self._client.profile.stac_url.rstrip('/')}"
             f"/collections/{collection}/items/{item_id}"
         )
-        with httpx.Client(timeout=60.0, follow_redirects=True) as client:
-            response = client.get(url, headers=self._headers())
-            if not response.is_success:
-                raise http_error(
-                    response.status_code, response.text or f"GET {url} failed"
-                )
-            asset = (response.json().get("assets") or {}).get(asset_key)
-            if asset is None:
-                raise NotFoundError(
-                    f"Asset {asset_key!r} not found on item {item_id!r}"
-                )
-            href = str(asset["href"])
-            headers = (
-                self._headers() if urlparse(href).netloc == urlparse(url).netloc else {}
+        item = get_json(url, headers=self._headers(), timeout=60.0)
+        asset = (item.get("assets") or {}).get(asset_key)
+        if asset is None:
+            raise NotFoundError(f"Asset {asset_key!r} not found on item {item_id!r}")
+        href = str(asset["href"])
+        parsed_href = urlparse(href)
+        if parsed_href.scheme not in ("http", "https"):
+            raise EoepcaError(
+                f"Asset {asset_key!r} uses an unsupported scheme "
+                f"({parsed_href.scheme!r}) — likely only reachable from "
+                "inside the platform (e.g. a shared filesystem mount) "
+                "and cannot be downloaded directly."
             )
-            dest.parent.mkdir(parents=True, exist_ok=True)
+        headers = self._headers() if parsed_href.netloc == urlparse(url).netloc else {}
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with httpx.Client(timeout=60.0, follow_redirects=True) as client:
             with client.stream("GET", href, headers=headers) as asset_response:
                 if not asset_response.is_success:
                     raise http_error(asset_response.status_code, f"GET {href} failed")

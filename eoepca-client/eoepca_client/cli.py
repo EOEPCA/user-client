@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import functools
-import json
 import sys
 import time
 from collections.abc import Callable
@@ -47,6 +46,10 @@ class OutputFormat(StrEnum):
     json = "json"
 
 
+PlatformOption = Annotated[str, typer.Option("-p", "--platform")]
+OutputOption = Annotated[OutputFormat, typer.Option("-o", "--output")]
+
+
 def _exit_error(exc: Exception) -> NoReturn:
     code = exc.exit_code if isinstance(exc, EoepcaError) else 1
     err_console.print(f"[red]Error:[/red] {exc}")
@@ -69,7 +72,7 @@ def _handle_errors(fn: Callable[P, R]) -> Callable[P, R]:  # noqa: UP047
 def _print_json(data: Any) -> None:
     if hasattr(data, "model_dump"):
         data = data.model_dump()
-    console.print(json.dumps(data, indent=2, default=str))
+    console.print_json(data=data, default=str)
 
 
 def _print_table(rows: list[dict[str, str]], columns: list[tuple[str, str]]) -> None:
@@ -123,7 +126,7 @@ def main(
 @app.command()
 @_handle_errors
 def login(
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    platform: PlatformOption = "develop",
     username: Annotated[str | None, typer.Option("-u", "--username")] = None,
     password: Annotated[str | None, typer.Option("--password")] = None,
     client_id: Annotated[
@@ -156,7 +159,7 @@ def login(
 
 @app.command()
 def logout(
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    platform: PlatformOption = "develop",
 ) -> None:
     auth.logout(platform)
     typer.echo("Logged out.")
@@ -165,10 +168,8 @@ def logout(
 @app.command()
 @_handle_errors
 def whoami(
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
-    output: Annotated[
-        OutputFormat, typer.Option("-o", "--output")
-    ] = OutputFormat.table,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
 ) -> None:
     bearer = auth.get_bearer(Client(platform).profile)
     if bearer is None:
@@ -197,10 +198,8 @@ def whoami(
 @stac_cli.command("collections")
 @_handle_errors
 def stac_collections(
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
-    output: Annotated[
-        OutputFormat, typer.Option("-o", "--output")
-    ] = OutputFormat.table,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
 ) -> None:
     cols = Client(platform).eoapi.list_collections()
     if output == OutputFormat.json:
@@ -219,10 +218,8 @@ def stac_search(
     bbox: Annotated[str | None, typer.Option("--bbox")] = None,
     datetime: Annotated[str | None, typer.Option("--datetime")] = None,
     limit: Annotated[int, typer.Option("--limit")] = 10,
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
-    output: Annotated[
-        OutputFormat, typer.Option("-o", "--output")
-    ] = OutputFormat.table,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
 ) -> None:
     kwargs: dict[str, Any] = {
         "collections": collection,
@@ -263,10 +260,8 @@ def stac_search(
 def stac_item_add(
     collection: Annotated[str, typer.Argument()],
     path_or_url: Annotated[str, typer.Argument()],
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
-    output: Annotated[
-        OutputFormat, typer.Option("-o", "--output")
-    ] = OutputFormat.table,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
 ) -> None:
     created = Client(platform).eoapi.stac_transactions.add_item(collection, path_or_url)
     if output == OutputFormat.json:
@@ -280,7 +275,7 @@ def stac_item_add(
 def stac_item_rm(
     collection: Annotated[str, typer.Argument()],
     item_id: Annotated[str, typer.Argument()],
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    platform: PlatformOption = "develop",
 ) -> None:
     Client(platform).eoapi.stac_transactions.delete_item(collection, item_id)
 
@@ -292,7 +287,7 @@ def stac_asset_download(
     item_id: Annotated[str, typer.Argument()],
     asset_key: Annotated[str, typer.Argument()],
     dest: Annotated[Path, typer.Argument()],
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    platform: PlatformOption = "develop",
 ) -> None:
     path = Client(platform).eoapi.download_asset(collection, item_id, asset_key, dest)
     typer.echo(str(path))
@@ -301,14 +296,14 @@ def stac_asset_download(
 @workspace_cli.command("info")
 @_handle_errors
 def workspace_info(
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
-    output: Annotated[
-        OutputFormat, typer.Option("-o", "--output")
-    ] = OutputFormat.table,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
 ) -> None:
-    creds = Client(platform).workspace.credentials()
+    client = Client(platform)
+    creds = client.workspace.credentials()
+    naming_pattern = client.profile.workspace_bucket_pattern or ""
     if output == OutputFormat.json:
-        _print_json(creds)
+        _print_json({**creds.model_dump(), "naming_pattern": naming_pattern})
     else:
         _print_table(
             [
@@ -316,19 +311,23 @@ def workspace_info(
                     "bucket": creds.bucketname,
                     "endpoint": creds.endpoint,
                     "region": creds.region,
+                    "naming_pattern": naming_pattern,
                 }
             ],
-            [("bucket", "Bucket"), ("endpoint", "Endpoint"), ("region", "Region")],
+            [
+                ("bucket", "Bucket"),
+                ("endpoint", "Endpoint"),
+                ("region", "Region"),
+                ("naming_pattern", "Naming pattern"),
+            ],
         )
 
 
 @process_cli.command("list")
 @_handle_errors
 def process_list(
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
-    output: Annotated[
-        OutputFormat, typer.Option("-o", "--output")
-    ] = OutputFormat.table,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
 ) -> None:
     processes = Client(platform).processing.list_processes()
     if output == OutputFormat.json:
@@ -353,7 +352,7 @@ def process_download(
         str, typer.Argument(help="Process graph: file path, URL, or inline JSON.")
     ],
     dest: Annotated[Path, typer.Argument()],
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
+    platform: PlatformOption = "develop",
 ) -> None:
     path = Client(platform).processing.download(graph, dest)
     typer.echo(str(path))
@@ -364,10 +363,8 @@ def process_download(
 def s3_upload(
     local_path: Annotated[Path, typer.Argument()],
     key: Annotated[str | None, typer.Argument()] = None,
-    platform: Annotated[str, typer.Option("-p", "--platform")] = "develop",
-    output: Annotated[
-        OutputFormat, typer.Option("-o", "--output")
-    ] = OutputFormat.table,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
 ) -> None:
     uri = Client(platform).workspace.upload_file(local_path, key)
     if output == OutputFormat.json:

@@ -21,3 +21,9 @@ Each doc follows: Problem/current state, Design, Open questions to verify,
 Out of scope. Several open questions depend on validating behaviour against
 the real `develop.eoepca.org` deployment (workspace-api credential shape,
 titiler-openeo batch-job support) before implementation starts.
+
+All 5 are now implemented. [Cluster verification
+findings](cluster-verification-findings.md) covers what broke (or would
+break) when actually run against the real `develop.eoepca.org` deployment —
+including one critical S3-addressing bug that failed 100% of uploads. All 5
+findings have since been fixed and re-verified live.

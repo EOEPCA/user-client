@@ -6,12 +6,13 @@ import os
 import tomllib
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 DEFAULT_SCOPE = "openid profile email"
 
-_BUILTIN: dict[str, dict[str, str]] = {
+_BUILTIN: dict[str, dict[str, Any]] = {
     "develop": {
         "keycloak_url": "https://iam-auth.develop.eoepca.org",
         "realm": "eoepca",
@@ -20,6 +21,7 @@ _BUILTIN: dict[str, dict[str, str]] = {
         "workspace_url": "https://workspace-api.develop.eoepca.org",
         "workspace_bucket_pattern": "ws-{username}",
         "s3_url": "https://minio.develop.eoepca.org",
+        "s3_virtual_hosting": False,
         "openeo_url": "https://eoapi.develop.eoepca.org/openeo",
     },
 }
@@ -43,6 +45,7 @@ class PlatformConfig(BaseModel):
     workspace_url: str | None = None
     workspace_bucket_pattern: str | None = None
     s3_url: str | None = None
+    s3_virtual_hosting: bool | None = None
     openeo_url: str | None = None
 
     @property

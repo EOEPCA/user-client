@@ -26,7 +26,8 @@ BEARER = jwt.encode(
     "secret",
     algorithm="HS256",
 )
-WORKSPACE_URL = f"{PROFILE.workspace_url}/workspaces/ws-demo-user"
+WORKSPACES_LIST_URL = f"{PROFILE.workspace_url}/workspaces"
+WORKSPACE_URL = f"{WORKSPACES_LIST_URL}/ws-demo-user"
 CREDENTIALS_BODY = {
     "name": "ws-demo-user",
     "status": "ready",
@@ -42,8 +43,16 @@ CREDENTIALS_BODY = {
 }
 
 
+def _mock_workspace_list(names: list[str] | None = None) -> respx.Route:
+    names = names if names is not None else ["ws-demo-user"]
+    return respx.get(WORKSPACES_LIST_URL).mock(
+        return_value=httpx.Response(200, json=[{"name": name} for name in names])
+    )
+
+
 @respx.mock
 def test_credentials_parses_and_caches() -> None:
+    _mock_workspace_list()
     route = respx.get(WORKSPACE_URL).mock(
         return_value=httpx.Response(200, json=CREDENTIALS_BODY)
     )
@@ -57,6 +66,7 @@ def test_credentials_parses_and_caches() -> None:
 
 @respx.mock
 def test_bucket_name() -> None:
+    _mock_workspace_list()
     respx.get(WORKSPACE_URL).mock(
         return_value=httpx.Response(200, json=CREDENTIALS_BODY)
     )
@@ -76,13 +86,32 @@ def test_no_bearer() -> None:
 
 @respx.mock
 def test_forbidden() -> None:
-    respx.get(WORKSPACE_URL).mock(return_value=httpx.Response(403, text="forbidden"))
+    respx.get(WORKSPACES_LIST_URL).mock(
+        return_value=httpx.Response(403, text="forbidden")
+    )
     with pytest.raises(ForbiddenError):
         Workspace(PROFILE, bearer=BEARER).credentials()
 
 
 @respx.mock
+def test_no_workspaces_visible() -> None:
+    _mock_workspace_list(names=[])
+    with pytest.raises(EoepcaError, match="No workspace visible"):
+        Workspace(PROFILE, bearer=BEARER).credentials()
+
+
+@respx.mock
+def test_multiple_workspaces_picks_first() -> None:
+    _mock_workspace_list(names=["ws-demo-user", "ws-other"])
+    respx.get(WORKSPACE_URL).mock(
+        return_value=httpx.Response(200, json=CREDENTIALS_BODY)
+    )
+    assert Workspace(PROFILE, bearer=BEARER).bucket_name == "ws-demo-user"
+
+
+@respx.mock
 def test_missing_credentials_in_response() -> None:
+    _mock_workspace_list()
     respx.get(WORKSPACE_URL).mock(
         return_value=httpx.Response(
             200, json={"name": "ws-demo-user", "storage": {"credentials": None}}
@@ -94,16 +123,32 @@ def test_missing_credentials_in_response() -> None:
 
 @respx.mock
 def test_s3_client_configured() -> None:
+    _mock_workspace_list()
     respx.get(WORKSPACE_URL).mock(
         return_value=httpx.Response(200, json=CREDENTIALS_BODY)
     )
     client = Workspace(PROFILE, bearer=BEARER).s3_client()
     assert client.meta.endpoint_url == "https://minio.develop.eoepca.org"
     assert client.meta.region_name == "eoepca-demo"
+    # develop's catalog declares eoepca:virtual_hosting: false — path-style
+    # addressing is required, or S3 calls fail TLS against this deployment.
+    assert client.meta.config.s3["addressing_style"] == "path"
+
+
+@respx.mock
+def test_s3_client_virtual_hosting_unset_defaults_to_auto() -> None:
+    _mock_workspace_list()
+    respx.get(WORKSPACE_URL).mock(
+        return_value=httpx.Response(200, json=CREDENTIALS_BODY)
+    )
+    profile = PROFILE.model_copy(update={"s3_virtual_hosting": None})
+    client = Workspace(profile, bearer=BEARER).s3_client()
+    assert client.meta.config.s3["addressing_style"] == "auto"
 
 
 @respx.mock
 def test_s3_client_requires_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+    _mock_workspace_list()
     respx.get(WORKSPACE_URL).mock(
         return_value=httpx.Response(200, json=CREDENTIALS_BODY)
     )
@@ -115,6 +160,7 @@ def test_s3_client_requires_extra(monkeypatch: pytest.MonkeyPatch) -> None:
 @respx.mock
 @patch("boto3.client")
 def test_upload_file_default_key(mock_boto3_client: MagicMock, tmp_path: Path) -> None:
+    _mock_workspace_list()
     respx.get(WORKSPACE_URL).mock(
         return_value=httpx.Response(200, json=CREDENTIALS_BODY)
     )
@@ -130,6 +176,7 @@ def test_upload_file_default_key(mock_boto3_client: MagicMock, tmp_path: Path) -
 @respx.mock
 @patch("boto3.client")
 def test_upload_file_explicit_key(mock_boto3_client: MagicMock, tmp_path: Path) -> None:
+    _mock_workspace_list()
     respx.get(WORKSPACE_URL).mock(
         return_value=httpx.Response(200, json=CREDENTIALS_BODY)
     )

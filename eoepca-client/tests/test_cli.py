@@ -191,6 +191,9 @@ def test_stac_collections_json(mock_client: MagicMock) -> None:
 
 @respx.mock
 def test_workspace_info(token_file: Path) -> None:
+    respx.get("https://workspace-api.develop.eoepca.org/workspaces").mock(
+        return_value=httpx.Response(200, json=[{"name": "ws-demo-user"}])
+    )
     respx.get("https://workspace-api.develop.eoepca.org/workspaces/ws-demo-user").mock(
         return_value=httpx.Response(
             200,
@@ -230,6 +233,7 @@ def test_workspace_info(token_file: Path) -> None:
         result = runner.invoke(app, ["workspace", "info"])
     assert result.exit_code == 0
     assert "ws-demo-user" in result.output
+    assert "ws-{username}" in result.output
     assert "s3cr3t" not in result.output
 
 

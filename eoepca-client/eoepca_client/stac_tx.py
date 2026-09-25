@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -44,6 +45,13 @@ def http_error(status: int, message: str) -> EoepcaError:
     if status >= 500:
         return ServerError(message)
     return EoepcaError(message)
+
+
+def get_json(url: str, *, headers: dict[str, str], timeout: float = 30.0) -> Any:
+    response = httpx.get(url, headers=headers, timeout=timeout, follow_redirects=True)
+    if not response.is_success:
+        raise http_error(response.status_code, response.text or f"GET {url} failed")
+    return response.json()
 
 
 class StacTx:

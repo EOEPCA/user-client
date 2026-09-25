@@ -31,6 +31,7 @@ def test_develop_defaults() -> None:
     assert cfg.workspace_url == "https://workspace-api.develop.eoepca.org"
     assert cfg.workspace_bucket_pattern == "ws-{username}"
     assert cfg.s3_url == "https://minio.develop.eoepca.org"
+    assert cfg.s3_virtual_hosting is False
     assert cfg.openeo_url == "https://eoapi.develop.eoepca.org/openeo"
 
 
