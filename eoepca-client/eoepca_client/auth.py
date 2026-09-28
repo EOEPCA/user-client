@@ -88,11 +88,13 @@ def _keycloak_error(exc: KeycloakPostError) -> EoepcaError:
     return EoepcaError(body or str(exc))
 
 
-def _to_token_set(response: dict[str, Any], platform: str) -> TokenSet:
+def _to_token_set(response: dict[str, Any], profile: PlatformConfig) -> TokenSet:
     return TokenSet(
         access_token=str(response["access_token"]),
         expires_at=int(time.time()) + int(response.get("expires_in", 3600)),
-        platform=platform,
+        platform=profile.name,
+        refresh_token=response.get("refresh_token"),
+        client_id=profile.client_id,
     )
 
 
@@ -128,7 +130,7 @@ def login_device(
                 time.sleep(interval * (2 if b"slow_down" in body else 1))
                 continue
             raise _keycloak_error(exc) from exc
-        tokens = _to_token_set(response, profile.name)
+        tokens = _to_token_set(response, profile)
         save_tokens(tokens)
         return tokens
 
@@ -138,7 +140,7 @@ def login_password(profile: PlatformConfig, username: str, password: str) -> Tok
         response = _keycloak(profile).token(username, password, scope=DEFAULT_SCOPE)
     except KeycloakPostError as exc:
         raise _keycloak_error(exc) from exc
-    tokens = _to_token_set(response, profile.name)
+    tokens = _to_token_set(response, profile)
     save_tokens(tokens)
     return tokens
 
@@ -175,9 +177,27 @@ def login(
 
 def get_bearer(profile: PlatformConfig) -> str | None:
     tokens = load_tokens(profile.name)
-    if tokens is None or tokens.expires_at <= int(time.time()) + _TOKEN_SKEW:
+    if tokens is None:
         return None
-    return tokens.access_token
+    if tokens.expires_at > int(time.time()) + _TOKEN_SKEW:
+        return tokens.access_token
+    if not tokens.refresh_token:
+        return None
+    # Refresh tokens are bound to the client that requested them — reuse the
+    # client_id captured at login time, which may differ from the profile's
+    # default (e.g. a --client-id override), not profile.client_id.
+    refresh_profile = (
+        profile.model_copy(update={"client_id": tokens.client_id})
+        if tokens.client_id
+        else profile
+    )
+    try:
+        response = _keycloak(refresh_profile).refresh_token(tokens.refresh_token)
+    except KeycloakPostError:
+        return None
+    refreshed = _to_token_set(response, refresh_profile)
+    save_tokens(refreshed)
+    return refreshed.access_token
 
 
 def decode_whoami(access_token: str) -> dict[str, Any]:

@@ -219,8 +219,10 @@ def test_download_asset_forwards_bearer_same_host(tmp_path: Path) -> None:
     )
 
 
-def test_profile_uses_eoapi_client() -> None:
-    assert resolve_platform("develop").client_id == "eoapi"
+def test_profile_uses_workspace_api_client() -> None:
+    # workspace-api's token carries a superset audience that also satisfies
+    # STAC and openEO — see config.py's comment on _BUILTIN["develop"].
+    assert resolve_platform("develop").client_id == "workspace-api"
 
 
 def test_profile_urls() -> None:

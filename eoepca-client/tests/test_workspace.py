@@ -187,3 +187,47 @@ def test_upload_file_explicit_key(mock_boto3_client: MagicMock, tmp_path: Path) 
         str(local), "ws-demo-user", "prefix/out.tif"
     )
     assert uri == "s3://ws-demo-user/prefix/out.tif"
+
+
+@respx.mock
+@patch("boto3.client")
+def test_list_objects(mock_boto3_client: MagicMock) -> None:
+    _mock_workspace_list()
+    respx.get(WORKSPACE_URL).mock(
+        return_value=httpx.Response(200, json=CREDENTIALS_BODY)
+    )
+    mock_boto3_client.return_value.list_objects_v2.return_value = {
+        "Contents": [{"Key": "a.tif"}, {"Key": "b.tif"}]
+    }
+    keys = Workspace(PROFILE, bearer=BEARER).list_objects()
+    mock_boto3_client.return_value.list_objects_v2.assert_called_once_with(
+        Bucket="ws-demo-user", Prefix=""
+    )
+    assert keys == ["a.tif", "b.tif"]
+
+
+@respx.mock
+@patch("boto3.client")
+def test_list_objects_empty(mock_boto3_client: MagicMock) -> None:
+    _mock_workspace_list()
+    respx.get(WORKSPACE_URL).mock(
+        return_value=httpx.Response(200, json=CREDENTIALS_BODY)
+    )
+    mock_boto3_client.return_value.list_objects_v2.return_value = {}
+    assert Workspace(PROFILE, bearer=BEARER).list_objects() == []
+
+
+@respx.mock
+@patch("boto3.client")
+def test_download_file(mock_boto3_client: MagicMock, tmp_path: Path) -> None:
+    _mock_workspace_list()
+    respx.get(WORKSPACE_URL).mock(
+        return_value=httpx.Response(200, json=CREDENTIALS_BODY)
+    )
+    dest = tmp_path / "out" / "result.tif"
+    path = Workspace(PROFILE, bearer=BEARER).download_file("result.tif", dest)
+    mock_boto3_client.return_value.download_file.assert_called_once_with(
+        "ws-demo-user", "result.tif", str(dest)
+    )
+    assert path == dest
+    assert dest.parent.is_dir()

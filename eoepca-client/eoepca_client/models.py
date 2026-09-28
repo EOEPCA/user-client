@@ -11,6 +11,8 @@ class TokenSet(BaseModel):
     access_token: str
     expires_at: int
     platform: str
+    refresh_token: str | None = None
+    client_id: str | None = None
 
 
 class S3Credentials(BaseModel):

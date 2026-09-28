@@ -24,11 +24,17 @@ def token_file(tmp_path: Path) -> Path:
         yield path
 
 
-def _tokens(exp_offset: int = 3600) -> TokenSet:
+def _tokens(
+    exp_offset: int = 3600,
+    refresh_token: str | None = None,
+    client_id: str | None = None,
+) -> TokenSet:
     return TokenSet(
         access_token="access-token",
         expires_at=int(time.time()) + exp_offset,
         platform="develop",
+        refresh_token=refresh_token,
+        client_id=client_id,
     )
 
 
@@ -48,6 +54,54 @@ def test_get_bearer_expired(token_file: Path) -> None:
 def test_get_bearer_valid(token_file: Path) -> None:
     auth.save_tokens(_tokens())
     assert auth.get_bearer(resolve_platform("develop")) == "access-token"
+
+
+@patch("eoepca_client.auth._keycloak")
+def test_get_bearer_refreshes_expired_token(
+    mock_kc: MagicMock, token_file: Path
+) -> None:
+    auth.save_tokens(_tokens(exp_offset=-120, refresh_token="old-refresh"))
+    mock_kc.return_value.refresh_token.return_value = {
+        "access_token": "refreshed-access",
+        "refresh_token": "new-refresh",
+        "expires_in": 3600,
+    }
+    assert auth.get_bearer(resolve_platform("develop")) == "refreshed-access"
+    mock_kc.return_value.refresh_token.assert_called_once_with("old-refresh")
+    saved = auth.load_tokens("develop")
+    assert saved is not None
+    assert saved.refresh_token == "new-refresh"
+
+
+@patch("eoepca_client.auth._keycloak")
+def test_get_bearer_refresh_fails(mock_kc: MagicMock, token_file: Path) -> None:
+    auth.save_tokens(_tokens(exp_offset=-120, refresh_token="old-refresh"))
+    mock_kc.return_value.refresh_token.side_effect = KeycloakPostError(
+        response_code=400,
+        response_body=b'{"error":"invalid_grant"}',
+    )
+    assert auth.get_bearer(resolve_platform("develop")) is None
+
+
+@patch("eoepca_client.auth._keycloak")
+def test_get_bearer_refresh_uses_stored_client_id(
+    mock_kc: MagicMock, token_file: Path
+) -> None:
+    # The refresh token is bound to whatever client_id was used at login
+    # time (e.g. a --client-id override) — refreshing must reuse that
+    # client_id, not the profile's own default.
+    auth.save_tokens(
+        _tokens(exp_offset=-120, refresh_token="old-refresh", client_id="other-client")
+    )
+    mock_kc.return_value.refresh_token.return_value = {
+        "access_token": "refreshed-access",
+        "expires_in": 3600,
+    }
+    profile = resolve_platform("develop")
+    assert profile.client_id != "other-client"
+    auth.get_bearer(profile)
+    used_profile = mock_kc.call_args.args[0]
+    assert used_profile.client_id == "other-client"
 
 
 def test_logout_platform(token_file: Path) -> None:

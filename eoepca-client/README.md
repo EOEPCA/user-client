@@ -71,11 +71,32 @@ Download an asset from an item:
 eoepca stac asset download <collection-id> <item-id> <asset-key> ./out.tif
 ```
 
-Upload a local file to your workspace bucket:
+Show your workspace's S3 bucket info:
+
+```bash
+eoepca workspace info
+```
+
+Upload, list, and download files in your workspace bucket:
 
 ```bash
 eoepca s3 upload ./out.tif result.tif   # key defaults to the file's basename
+eoepca s3 ls
+eoepca s3 download result.tif ./out.tif
 ```
+
+`workspace`/`s3` commands require the `s3` extra
+(`pip install eoepca-client[s3]`).
+
+List and run openEO processes:
+
+```bash
+eoepca process list
+eoepca process download ./graph.json ./result.tif  # graph.json: an openEO process graph
+```
+
+`process` commands require the `processing` extra
+(`pip install eoepca-client[processing]`).
 
 Check who you are logged in as:
 
@@ -101,7 +122,10 @@ eoepca login -p https://<deployment>/.well-known/api-catalog
 eoepca whoami -p staging.example.org
 ```
 
-The catalog supplies the OIDC issuer (`eoepca:default_client_id`, realm) and the STAC endpoint (preferring a `data` target with `eoepca:auth: oidc-write`). See [PR #16](https://github.com/EOEPCA/user-client/pull/16).
+The catalog supplies the OIDC issuer (`eoepca:default_client_id`, realm), the
+STAC endpoint (preferring a `data` target with `eoepca:auth: oidc-write`),
+and — when present — the `workspace-api`, `s3` (incl. `eoepca:virtual_hosting`),
+and `openeo` (`titiler-openeo` backend) endpoints.
 
 ## Library usage
 
@@ -115,8 +139,12 @@ c.login()
 
 # Read — returns a pre-configured pystac_client.Client
 stac = c.eoapi.stac()
-for col in stac.get_collections():
-    print(col.id, col.title)
+
+# list_collections() uses plain HTTP rather than stac.get_collections(),
+# which validates each collection strictly against the STAC spec and can
+# reject collections with incomplete metadata.
+for col in c.eoapi.list_collections():
+    print(col["id"], col.get("title"))
 
 search = stac.search(collections=["my-coll"], bbox=[-10, 40, 5, 55], limit=5)
 for item in search.items():
@@ -128,8 +156,25 @@ created = tx.add_item("my-coll", "./item.geojson")
 tx.delete_item("my-coll", created.id)
 
 # Process (openEO) and store the result in your workspace bucket
+graph = "./graph.json"  # or a process graph dict, JSON string, or URL
 result_path = c.processing.download(graph, Path("/tmp/result.tif"))
 uri = c.workspace.upload_file(result_path)
+```
+
+## Notebooks
+
+Interactive walkthroughs of the same workflows live in
+[`notebooks/`](notebooks/):
+
+- [`01-getting-started.ipynb`](notebooks/01-getting-started.ipynb) — login,
+  discover collections, search, download an asset, add/remove a STAC item.
+- [`02-processing-and-storage.ipynb`](notebooks/02-processing-and-storage.ipynb)
+  — run an openEO process and store/retrieve the result in your workspace
+  bucket.
+
+```bash
+pip install jupyter 'eoepca-client[s3,processing]'
+jupyter notebook notebooks/
 ```
 
 ## Installation (development)

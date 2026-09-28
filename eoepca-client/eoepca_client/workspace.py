@@ -63,6 +63,17 @@ class Workspace:
         self.s3_client().upload_file(str(path), self.bucket_name, key)
         return f"s3://{self.bucket_name}/{key}"
 
+    def list_objects(self, prefix: str = "") -> list[str]:
+        response = self.s3_client().list_objects_v2(
+            Bucket=self.bucket_name, Prefix=prefix
+        )
+        return [obj["Key"] for obj in response.get("Contents", [])]
+
+    def download_file(self, key: str, dest: Path) -> Path:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        self.s3_client().download_file(self.bucket_name, key, str(dest))
+        return dest
+
     def _discover_workspace_name(self, base: str, headers: dict[str, str]) -> str:
         names = [
             item["name"] for item in get_json(f"{base}/workspaces", headers=headers)

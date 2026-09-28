@@ -1,29 +1,14 @@
 # More design
 
-Design docs for extending the CLI/library beyond the MVP
-([issue #18](https://github.com/EOEPCA/user-client/issues/18), follow-up to
-[issue #11](https://github.com/EOEPCA/user-client/issues/11)). Each covers
-one part of the user journey: login (already shipped), data access,
-processing, and results storage.
+The CLI/library extension work planned here (discovery extension,
+workspace/S3 credentials, data access, openEO processing, results storage)
+has been implemented — see the [package
+README](../../eoepca-client/README.md) for usage and library examples.
 
-1. [Discovery extension](1-discovery-extension.md) — consuming the rest of the
-   API catalog (`workspace-api`, `s3`, `openeo` rels).
-2. [Auth and workspace credentials](2-auth-and-workspace-credentials.md) —
-   fetching S3 credentials from the Workspace API ("key sharing").
-3. [Data access](3-data-access.md) — downloading STAC assets; using local
-   files interchangeably with remote ones.
-4. [Processing (openEO)](4-processing-openeo.md) — running processes against
-   the `titiler-openeo` backend.
-5. [Results storage](5-results-storage.md) — uploading local files and
-   processing results to the user's workspace bucket.
-
-Each doc follows: Problem/current state, Design, Open questions to verify,
-Out of scope. Several open questions depend on validating behaviour against
-the real `develop.eoepca.org` deployment (workspace-api credential shape,
-titiler-openeo batch-job support) before implementation starts.
-
-All 5 are now implemented. [Cluster verification
-findings](cluster-verification-findings.md) covers what broke (or would
-break) when actually run against the real `develop.eoepca.org` deployment —
-including one critical S3-addressing bug that failed 100% of uploads. All 5
-findings have since been fixed and re-verified live.
+[Cluster verification findings](cluster-verification-findings.md) records
+issues found when testing the implementation against a real deployment —
+useful background for some of the less obvious choices in the code (S3
+addressing style, workspace-name discovery, which OIDC client to log in as,
+etc.). Most have been fixed; one (S3 uploads) is currently blocked by a
+platform-side misconfiguration, not something the client can work around —
+see finding 9.

@@ -11,6 +11,7 @@ authors = [
     { name = "Development Seed" }
 ]
 dependencies = [
+    "eoapi-client",
     "httpx>=0.28.0",
     "pydantic>=2.0",
     "PyJWT>=2.10.0",
@@ -75,6 +76,13 @@ line-ending = "auto"
 
 [tool.hatch.build.targets.wheel]
 packages = ["eoepca_client"]
+
+[tool.uv.sources]
+# Interim: eoapi-client isn't published yet. Drop this pin (and depend on a
+# PyPI release instead) once it has one, or once its STAC Transactions
+# support is superseded by the equivalent upstream pystac-client feature
+# it's standing in for (https://github.com/stac-utils/pystac-client/issues/241).
+eoapi-client = { git = "https://github.com/developmentseed/eoapi-client", rev = "ad847f7" }
 
 [tool.mypy]
 python_version = "3.12"

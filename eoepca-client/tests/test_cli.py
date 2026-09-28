@@ -325,3 +325,24 @@ def test_s3_upload(mock_client: MagicMock, tmp_path: Path) -> None:
     assert result.exit_code == 0
     assert "s3://ws-demo/result.tif" in result.output
     mock_client.return_value.workspace.upload_file.assert_called_once_with(local, None)
+
+
+@patch("eoepca_client.cli.Client")
+def test_s3_ls(mock_client: MagicMock) -> None:
+    mock_client.return_value.workspace.list_objects.return_value = ["a.tif", "b.tif"]
+    result = runner.invoke(app, ["s3", "ls"])
+    assert result.exit_code == 0
+    assert "a.tif" in result.output
+    mock_client.return_value.workspace.list_objects.assert_called_once_with("")
+
+
+@patch("eoepca_client.cli.Client")
+def test_s3_download(mock_client: MagicMock, tmp_path: Path) -> None:
+    dest = tmp_path / "out.tif"
+    mock_client.return_value.workspace.download_file.return_value = dest
+    result = runner.invoke(app, ["s3", "download", "result.tif", str(dest)])
+    assert result.exit_code == 0
+    assert str(dest) in result.output
+    mock_client.return_value.workspace.download_file.assert_called_once_with(
+        "result.tif", dest
+    )

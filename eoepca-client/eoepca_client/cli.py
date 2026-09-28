@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import sys
 import time
 from collections.abc import Callable
@@ -72,7 +73,10 @@ def _handle_errors(fn: Callable[P, R]) -> Callable[P, R]:  # noqa: UP047
 def _print_json(data: Any) -> None:
     if hasattr(data, "model_dump"):
         data = data.model_dump()
-    console.print_json(data=data, default=str)
+    # Plain print, not console.print_json(): -o json is machine-readable
+    # output (piped to jq, parsed by scripts) and must never carry ANSI
+    # color/highlighting, regardless of terminal detection.
+    print(json.dumps(data, indent=2, default=str))
 
 
 def _print_table(rows: list[dict[str, str]], columns: list[tuple[str, str]]) -> None:
@@ -371,6 +375,31 @@ def s3_upload(
         _print_json({"uri": uri})
     else:
         typer.echo(uri)
+
+
+@s3_cli.command("ls")
+@_handle_errors
+def s3_ls(
+    prefix: Annotated[str, typer.Argument()] = "",
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
+) -> None:
+    keys = Client(platform).workspace.list_objects(prefix)
+    if output == OutputFormat.json:
+        _print_json(keys)
+    else:
+        _print_table([{"key": k} for k in keys], [("key", "Key")])
+
+
+@s3_cli.command("download")
+@_handle_errors
+def s3_download(
+    key: Annotated[str, typer.Argument()],
+    dest: Annotated[Path, typer.Argument()],
+    platform: PlatformOption = "develop",
+) -> None:
+    path = Client(platform).workspace.download_file(key, dest)
+    typer.echo(str(path))
 
 
 if __name__ == "__main__":

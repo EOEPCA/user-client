@@ -450,10 +450,19 @@ wheels = [
 ]
 
 [[package]]
+name = "eoapi-client"
+version = "0.0.0"
+source = { git = "https://github.com/developmentseed/eoapi-client?rev=ad847f7#ad847f720648e2c1f11ab4484ddebd22757b4372" }
+dependencies = [
+    { name = "httpx" },
+]
+
+[[package]]
 name = "eoepca-client"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "eoapi-client" },
     { name = "httpx" },
     { name = "pydantic" },
     { name = "pyjwt" },
@@ -487,6 +496,7 @@ test = [
 requires-dist = [
     { name = "boto3", marker = "extra == 's3'", specifier = ">=1.34" },
     { name = "boto3", marker = "extra == 'test'", specifier = ">=1.34" },
+    { name = "eoapi-client", git = "https://github.com/developmentseed/eoapi-client?rev=ad847f7" },
     { name = "httpx", specifier = ">=0.28.0" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "openeo", marker = "extra == 'processing'", specifier = ">=0.38" },

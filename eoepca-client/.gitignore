@@ -48,3 +48,6 @@ nosetests.xml
 coverage.xml
 *.cover
 
+# Jupyter
+.ipynb_checkpoints/
+

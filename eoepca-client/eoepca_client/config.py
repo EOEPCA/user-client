@@ -16,7 +16,12 @@ _BUILTIN: dict[str, dict[str, Any]] = {
     "develop": {
         "keycloak_url": "https://iam-auth.develop.eoepca.org",
         "realm": "eoepca",
-        "client_id": "eoapi",
+        # "workspace-api" (not "eoapi") — verified live: this client's tokens
+        # carry a superset audience (workspace-api, eoapi, the user's own
+        # workspace, zoo, account) that satisfies STAC, workspace-api, and
+        # openEO all at once. "eoapi"-audienced tokens are rejected outright
+        # by workspace-api's gateway ("Invalid token audience").
+        "client_id": "workspace-api",
         "stac_url": "https://eoapi.develop.eoepca.org/stac",
         "workspace_url": "https://workspace-api.develop.eoepca.org",
         "workspace_bucket_pattern": "ws-{username}",

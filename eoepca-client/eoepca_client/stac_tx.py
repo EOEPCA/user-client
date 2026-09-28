@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 import httpx
+from eoapi_client import TransactionError, Transactions
 
 from eoepca_client.config import PlatformConfig
 from eoepca_client.models import StacItemRef
@@ -55,41 +54,21 @@ def get_json(url: str, *, headers: dict[str, str], timeout: float = 30.0) -> Any
 
 
 class StacTx:
+    """STAC item writes, delegating to eoapi_client.Transactions."""
+
     def __init__(self, profile: PlatformConfig, *, bearer: str | None = None) -> None:
-        self._profile = profile
-        self._headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
-
-    def _url(self, collection: str, item_id: str | None = None) -> str:
-        base = f"{self._profile.stac_url.rstrip('/')}/collections/{collection}/items"
-        return f"{base}/{item_id}" if item_id else base
-
-    @staticmethod
-    def _body(path_or_url: str) -> bytes:
-        if urlparse(path_or_url).scheme in ("http", "https"):
-            response = httpx.get(path_or_url, timeout=60.0)
-            response.raise_for_status()
-            return response.content
-        return Path(path_or_url).read_bytes()
+        headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
+        self._tx = Transactions(profile.stac_url, headers=headers)
 
     def add_item(self, collection: str, path_or_url: str) -> StacItemRef:
-        url = self._url(collection)
-        with httpx.Client(headers=self._headers, timeout=60.0) as client:
-            response = client.post(
-                url,
-                content=self._body(path_or_url),
-                headers={"Content-Type": "application/geo+json"},
-            )
-        if response.status_code not in (200, 201):
-            raise http_error(
-                response.status_code, response.text or f"POST {url} failed"
-            )
-        return StacItemRef.from_stac_dict(response.json())
+        try:
+            created = self._tx.add_item(collection, path_or_url)
+        except TransactionError as exc:
+            raise http_error(exc.status_code or 500, str(exc)) from exc
+        return StacItemRef.from_stac_dict(created)
 
     def delete_item(self, collection: str, item_id: str) -> None:
-        url = self._url(collection, item_id)
-        with httpx.Client(headers=self._headers, timeout=60.0) as client:
-            response = client.delete(url)
-        if response.status_code not in (200, 204):
-            raise http_error(
-                response.status_code, response.text or f"DELETE {url} failed"
-            )
+        try:
+            self._tx.delete_item(collection, item_id)
+        except TransactionError as exc:
+            raise http_error(exc.status_code or 500, str(exc)) from exc

@@ -4,21 +4,19 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
-import httpx
 import pystac_client
+from eoapi_client import (
+    AssetNotFoundError,
+    EoApiError,
+    Stac,
+    UnsupportedAssetSchemeError,
+)
 
 from eoepca_client import auth
 from eoepca_client.config import PlatformConfig, resolve_platform
 from eoepca_client.processing import Processing
-from eoepca_client.stac_tx import (
-    EoepcaError,
-    NotFoundError,
-    StacTx,
-    get_json,
-    http_error,
-)
+from eoepca_client.stac_tx import EoepcaError, NotFoundError, StacTx, http_error
 from eoepca_client.workspace import Workspace
 
 
@@ -37,9 +35,11 @@ class EoApi:
 
     def list_collections(self) -> list[dict[str, Any]]:
         """List collections via HTTP (avoids pystac strict typing on /collections)."""
-        url = f"{self._client.profile.stac_url.rstrip('/')}/collections"
-        data = get_json(url, headers=self._headers(), timeout=60.0)
-        return list(data.get("collections") or [])
+        try:
+            with Stac(self._client.profile.stac_url, headers=self._headers()) as stac:
+                return stac.collections()
+        except EoApiError as exc:
+            raise http_error(exc.status_code or 500, str(exc)) from exc
 
     @property
     def stac_transactions(self) -> StacTx:
@@ -50,33 +50,15 @@ class EoApi:
     def download_asset(
         self, collection: str, item_id: str, asset_key: str, dest: Path
     ) -> Path:
-        url = (
-            f"{self._client.profile.stac_url.rstrip('/')}"
-            f"/collections/{collection}/items/{item_id}"
-        )
-        item = get_json(url, headers=self._headers(), timeout=60.0)
-        asset = (item.get("assets") or {}).get(asset_key)
-        if asset is None:
-            raise NotFoundError(f"Asset {asset_key!r} not found on item {item_id!r}")
-        href = str(asset["href"])
-        parsed_href = urlparse(href)
-        if parsed_href.scheme not in ("http", "https"):
-            raise EoepcaError(
-                f"Asset {asset_key!r} uses an unsupported scheme "
-                f"({parsed_href.scheme!r}) — likely only reachable from "
-                "inside the platform (e.g. a shared filesystem mount) "
-                "and cannot be downloaded directly."
-            )
-        headers = self._headers() if parsed_href.netloc == urlparse(url).netloc else {}
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with httpx.Client(timeout=60.0, follow_redirects=True) as client:
-            with client.stream("GET", href, headers=headers) as asset_response:
-                if not asset_response.is_success:
-                    raise http_error(asset_response.status_code, f"GET {href} failed")
-                with dest.open("wb") as f:
-                    for chunk in asset_response.iter_bytes():
-                        f.write(chunk)
-        return dest
+        try:
+            with Stac(self._client.profile.stac_url, headers=self._headers()) as stac:
+                return stac.download_asset(collection, item_id, asset_key, dest)
+        except AssetNotFoundError as exc:
+            raise NotFoundError(str(exc)) from exc
+        except UnsupportedAssetSchemeError as exc:
+            raise EoepcaError(str(exc)) from exc
+        except EoApiError as exc:
+            raise http_error(exc.status_code or 500, str(exc)) from exc
 
 
 class Client:

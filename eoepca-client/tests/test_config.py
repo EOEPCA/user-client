@@ -24,7 +24,7 @@ def _clear_registry_cache() -> None:
 
 def test_develop_defaults() -> None:
     cfg = resolve_platform("develop")
-    assert cfg.client_id == "eoapi"
+    assert cfg.client_id == "workspace-api"
     assert cfg.realm == "eoepca"
     assert cfg.iam_issuer == "https://iam-auth.develop.eoepca.org/realms/eoepca"
     assert cfg.stac_url == "https://eoapi.develop.eoepca.org/stac"
