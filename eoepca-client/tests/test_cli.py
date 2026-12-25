@@ -346,3 +346,55 @@ def test_s3_download(mock_client: MagicMock, tmp_path: Path) -> None:
     mock_client.return_value.workspace.download_file.assert_called_once_with(
         "result.tif", dest
     )
+
+
+@patch("eoepca_client.cli.Client")
+def test_rdc_collections(mock_client: MagicMock) -> None:
+    mock_client.return_value.rdc.list_collections.return_value = [
+        {"id": "coll-1", "title": "Collection One"}
+    ]
+    result = runner.invoke(app, ["resource-and-data-catalogue", "collections"])
+    assert result.exit_code == 0
+    assert "coll-1" in result.output
+
+
+@patch("eoepca_client.cli.Client")
+def test_rdc_items(mock_client: MagicMock) -> None:
+    mock_client.return_value.rdc.list_items.return_value = {
+        "type": "FeatureCollection",
+        "features": [{
+            "id": "coll-1",
+            "properties": {
+                "title": "Collection One"
+            }
+        }, {
+            "id": "coll-2",
+            "properties": {
+                "title": "Collection Two"
+            }
+        }]
+    }
+    result = runner.invoke(
+        app, ["resource-and-data-catalogue", "items", "collection1",
+              "--output", "json"])
+    assert result.exit_code == 0
+    result_dict = json.loads(result.output)
+    assert result_dict["type"] == "FeatureCollection"
+    assert len(result_dict["features"]) == 2
+
+    mock_client.return_value.rdc.list_items.return_value = {
+        "type": "FeatureCollection",
+        "features": [{
+            "id": "coll-1",
+            "properties": {
+                "title": "Collection One"
+            }
+        }]
+    }
+    result = runner.invoke(
+        app, ["resource-and-data-catalogue", "items", "collection1",
+              "--output", "json", "--limit", "1"])
+    assert result.exit_code == 0
+    result_dict = json.loads(result.output)
+    assert result_dict["type"] == "FeatureCollection"
+    assert len(result_dict["features"]) == 1

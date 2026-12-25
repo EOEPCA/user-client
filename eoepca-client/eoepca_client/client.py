@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from owslib.ogcapi.records import Records
+
 import pystac_client
 from eoapi_client import (
     AssetNotFoundError,
@@ -61,10 +63,40 @@ class EoApi:
             raise http_error(exc.status_code or 500, str(exc)) from exc
 
 
+class ResourceAndDataCatalogue:
+    def __init__(self, client: Client) -> None:
+        self._client = client
+
+    def _headers(self) -> dict[str, str]:
+        bearer = auth.get_bearer(self._client.profile)
+        return {"Authorization": f"Bearer {bearer}"} if bearer else {}
+
+    def list_collections(self) -> list[dict[str, Any]]:
+        r = Records(self._client.profile.rdc_url, headers=self._headers())
+        return r.collections()['collections']
+
+    def list_items(self, collection: str, datetime: str | None = None,
+                   query: str | None = None, bbox: list[float] | None = None,
+                   limit: int = 10) -> dict[str, Any]:
+        kwargs = {}
+        if query is not None:
+            kwargs['q'] = query
+        if datetime is not None:
+            kwargs['datetime_'] = datetime
+        if bbox:
+            kwargs['bbox'] = bbox
+        if limit:
+            kwargs['limit'] = limit
+
+        r = Records(self._client.profile.rdc_url, headers=self._headers())
+        return r.collection_items(collection, **kwargs)
+
+
 class Client:
     def __init__(self, platform: str = "develop") -> None:
         self._profile = resolve_platform(platform)
         self._eoapi = EoApi(self)
+        self._rdc = ResourceAndDataCatalogue(self)
 
     @property
     def platform(self) -> str:
@@ -85,6 +117,10 @@ class Client:
     @property
     def processing(self) -> Processing:
         return Processing(self._profile, bearer=auth.get_bearer(self._profile))
+
+    @property
+    def rdc(self) -> ResourceAndDataCatalogue:
+        return self._rdc
 
     def login(
         self, *, username: str | None = None, password: str | None = None

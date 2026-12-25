@@ -34,6 +34,8 @@ process_cli = typer.Typer(help="openEO processing commands.", no_args_is_help=Tr
 app.add_typer(process_cli, name="process")
 s3_cli = typer.Typer(help="S3 object storage commands.", no_args_is_help=True)
 app.add_typer(s3_cli, name="s3")
+rdc_cli = typer.Typer(help="Resource and Data Catalogue commands.", no_args_is_help=True)
+app.add_typer(rdc_cli, name="resource-and-data-catalogue")
 
 console = Console()
 err_console = Console(stderr=True)
@@ -400,6 +402,53 @@ def s3_download(
 ) -> None:
     path = Client(platform).workspace.download_file(key, dest)
     typer.echo(str(path))
+
+
+@rdc_cli.command("collections")
+@_handle_errors
+def rdc_collections(
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
+) -> None:
+    cols = Client(platform).rdc.list_collections()
+    if output == OutputFormat.json:
+        _print_json(cols)
+    else:
+        _print_table(
+            [{"id": c.get("id", ""), "title": c.get("title") or ""} for c in cols],
+            [("id", "ID"), ("title", "Title")]
+        )
+
+
+@rdc_cli.command("items")
+@_handle_errors
+def rdc_items(
+    collection: Annotated[str, typer.Argument()],
+    bbox: Annotated[str | None, typer.Option("--bbox")] = None,
+    datetime: Annotated[str | None, typer.Option("--datetime")] = None,
+    query: Annotated[str | None, typer.Option()] = None,
+    limit: Annotated[int, typer.Option("--limit")] = 10,
+    platform: PlatformOption = "develop",
+    output: OutputOption = OutputFormat.table,
+) -> None:
+
+    kwargs: dict[str, Any] = {
+        "collection": collection,
+        "datetime": datetime,
+        "query": query,
+        "limit": limit
+    }
+    if bbox:
+        kwargs["bbox"] = _bbox(bbox)
+
+    cols = Client(platform).rdc.list_items(**kwargs)
+    if output == OutputFormat.json:
+        _print_json(cols)
+    else:
+        _print_table(
+            [{"id": c.get("id", ""), "title": c['properties'].get("title") or ""} for c in cols['features']],
+            [("id", "ID"), ("title", "Title")]
+        )
 
 
 if __name__ == "__main__":

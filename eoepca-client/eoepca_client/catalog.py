@@ -18,6 +18,7 @@ WORKSPACE_REL = "https://eoepca.org/rel/workspace-api"
 S3_REL = "https://eoepca.org/rel/s3"
 OPENEO_REL = "https://eoepca.org/rel/openeo"
 CATALOG_SUFFIX = "/.well-known/api-catalog"
+RDC_REL = "http://www.opengis.net/spec/ogcapi-records-1/1.0/conf/core"
 
 
 def _load_json(source: str) -> dict[str, Any]:
@@ -107,6 +108,14 @@ def _openeo_url(ctx: dict[str, Any]) -> str | None:
     return None
 
 
+def _rdc_url(ctx: dict[str, Any]) -> str:
+    candidates = [t for t in ctx.get(DATA_REL)]
+    for target in candidates:
+        if RDC_REL in target.get("conformsTo"):
+            return str(target["href"])
+    return None
+
+
 def platform_from_catalog(source: str) -> PlatformConfig:
     """Build a PlatformConfig from a local catalog file, URL, or domain."""
     data = _load_json(source)
@@ -128,4 +137,5 @@ def platform_from_catalog(source: str) -> PlatformConfig:
         s3_url=s3_url,
         s3_virtual_hosting=s3_virtual_hosting,
         openeo_url=_openeo_url(ctx),
+        rdc_url=_rdc_url(ctx)
     )

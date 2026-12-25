@@ -98,6 +98,24 @@ eoepca process download ./graph.json ./result.tif  # graph.json: an openEO proce
 `process` commands require the `processing` extra
 (`pip install eoepca-client[processing]`).
 
+List collections in resource and data catalogue:
+
+```bash
+eoepca resource-and-data-catalogue collections
+```
+
+Search a collection in resource and data catalogue (various CLI options):
+
+```bash
+eoepca resource-and-data-catalogue items <collectionId>
+eoepca resource-and-data-catalogue items <collectionId> --query lorem
+eoepca resource-and-data-catalogue items <collectionId> --datetime 2025-11-11
+eoepca resource-and-data-catalogue items <collectionId> --datetime 2025-11-11/..
+eoepca resource-and-data-catalogue items <collectionId> --datetime ../2025-11-11
+eoepca resource-and-data-catalogue items <collectionId> --bbox -180,-90,180,90
+eoepca resource-and-data-catalogue items <collectionId> --limit 2
+```
+
 Check who you are logged in as:
 
 ```bash
