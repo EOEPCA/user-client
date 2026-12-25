@@ -33,6 +33,7 @@ def test_develop_defaults() -> None:
     assert cfg.s3_url == "https://minio.develop.eoepca.org"
     assert cfg.s3_virtual_hosting is False
     assert cfg.openeo_url == "https://eoapi.develop.eoepca.org/openeo"
+    assert cfg.rdc_url == "https://resource-catalogue.develop.eoepca.org"
 
 
 def test_resolve_alias() -> None:

@@ -31,6 +31,7 @@ def test_platform_from_catalog_file() -> None:
     assert cfg.s3_virtual_hosting is False
     # Picks the titiler-openeo backend among multiple openeo targets.
     assert cfg.openeo_url == "https://eoapi.develop.eoepca.org/openeo"
+    assert cfg.rdc_url == "https://resource-catalogue.develop.eoepca.org"
 
 
 def test_resolve_platform_from_catalog_file() -> None:

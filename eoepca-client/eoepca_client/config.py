@@ -28,7 +28,8 @@ _BUILTIN: dict[str, dict[str, Any]] = {
         "s3_url": "https://minio.develop.eoepca.org",
         "s3_virtual_hosting": False,
         "openeo_url": "https://eoapi.develop.eoepca.org/openeo",
-    },
+        "rdc_url": "https://resource-catalogue.develop.eoepca.org"
+    }
 }
 _ALIASES = {"develop.eoepca.org": "develop"}
 
@@ -52,6 +53,7 @@ class PlatformConfig(BaseModel):
     s3_url: str | None = None
     s3_virtual_hosting: bool | None = None
     openeo_url: str | None = None
+    rdc_url: str | None = None
 
     @property
     def iam_issuer(self) -> str:

@@ -229,3 +229,4 @@ def test_profile_urls() -> None:
     profile = resolve_platform("develop")
     assert profile.realm == "eoepca"
     assert profile.keycloak_url == "https://iam-auth.develop.eoepca.org"
+    assert profile.rdc_url == "https://resource-catalogue.develop.eoepca.org"
