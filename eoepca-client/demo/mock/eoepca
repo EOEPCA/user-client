@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stand-in for `eoepca` that runs the real CLI against canned responses
+# (see mock_cli.py). Put this directory first on PATH to use it.
+here=$(cd "$(dirname "$0")" && pwd)
+py=${EOEPCA_PY:-}
+if [ -z "$py" ]; then
+  real=$(PATH=${PATH//$here:/} command -v eoepca) || { echo "real eoepca not found on PATH" >&2; exit 1; }
+  py=$(head -1 "$real" | sed 's/^#!//')
+fi
+exec "$py" "$here/mock_cli.py" "$@"

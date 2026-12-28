@@ -1,0 +1,19 @@
+[
+  "application-package/s-expression/s-expression-0_0_2.cwl",
+  "end2end/s5p-bp-stac-catalog-v3/catalog.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230801/S5P_DLR_NRTI_01_040100_L3_CF_20230801.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230802/S5P_DLR_NRTI_01_040100_L3_CF_20230802.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230803/S5P_DLR_NRTI_01_040100_L3_CF_20230803.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230804/S5P_DLR_NRTI_01_040100_L3_CF_20230804.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230805/S5P_DLR_NRTI_01_040100_L3_CF_20230805.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230806/S5P_DLR_NRTI_01_040100_L3_CF_20230806.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230807/S5P_DLR_NRTI_01_040100_L3_CF_20230807.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230808/S5P_DLR_NRTI_01_040100_L3_CF_20230808.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230809/S5P_DLR_NRTI_01_040100_L3_CF_20230809.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230810/S5P_DLR_NRTI_01_040100_L3_CF_20230810.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230811/S5P_DLR_NRTI_01_040100_L3_CF_20230811.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230812/S5P_DLR_NRTI_01_040100_L3_CF_20230812.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230813/S5P_DLR_NRTI_01_040100_L3_CF_20230813.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230814/S5P_DLR_NRTI_01_040100_L3_CF_20230814.json",
+  "end2end/s5p-bp-stac-catalog-v3/s5p-bp-cf-v3/S5P_DLR_NRTI_01_040100_L3_CF_20230815/S5P_DLR_NRTI_01_040100_L3_CF_20230815.json"
+]

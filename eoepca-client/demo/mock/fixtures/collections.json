@@ -1,0 +1,9 @@
+[
+  {"id": "eric.foo", "title": "foo"},
+  {"id": "landsat-ot-c2-l2", "title": "Landsat 8-9 OLI/TIRS Collection 2 Level-2"},
+  {"id": "landsat-ot-c2-l2-1", "title": null},
+  {"id": "noaa-emergency-response", "title": "NOAA Emergency Response Imagery"},
+  {"id": "sentinel-2-c1-l2a", "title": "Sentinel-2 Collection 1 Level-2A"},
+  {"id": "sentinel-2-iceland", "title": "Sentinel-2 Level-2A Iceland"},
+  {"id": "simple-collection", "title": "Simple Example Collection"}
+]

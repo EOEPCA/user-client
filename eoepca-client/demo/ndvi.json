@@ -1,0 +1,72 @@
+{
+  "process_graph": {
+    "load": {
+      "process_id": "load_collection",
+      "arguments": {
+        "id": "sentinel-2-iceland",
+        "spatial_extent": {"west": -22.0, "south": 64.0, "east": -21.8, "north": 64.2},
+        "temporal_extent": ["2023-07-18T00:00:00Z", "2023-07-19T00:00:00Z"],
+        "bands": ["red", "nir"]
+      }
+    },
+    "mosaic": {
+      "process_id": "apply_pixel_selection",
+      "arguments": {"data": {"from_node": "load"}, "pixel_selection": "first"}
+    },
+    "reflectance": {
+      "process_id": "apply",
+      "arguments": {
+        "data": {"from_node": "mosaic"},
+        "process": {
+          "process_graph": {
+            "to_float": {
+              "process_id": "multiply",
+              "arguments": {"x": {"from_parameter": "x"}, "y": 0.0001},
+              "result": true
+            }
+          }
+        }
+      }
+    },
+    "ndvi": {
+      "process_id": "ndvi",
+      "arguments": {"data": {"from_node": "reflectance"}, "red": 1, "nir": 2}
+    },
+    "scaled": {
+      "process_id": "apply",
+      "arguments": {
+        "data": {"from_node": "ndvi"},
+        "process": {
+          "process_graph": {
+            "scale": {
+              "process_id": "linear_scale_range",
+              "arguments": {
+                "x": {"from_parameter": "x"},
+                "inputMin": -1, "inputMax": 1,
+                "outputMin": 0, "outputMax": 255
+              }
+            },
+            "to_byte": {
+              "process_id": "trunc",
+              "arguments": {"x": {"from_node": "scale"}},
+              "result": true
+            }
+          }
+        }
+      }
+    },
+    "cmap": {
+      "process_id": "get_colormap",
+      "arguments": {"name": "rdylgn"}
+    },
+    "colored": {
+      "process_id": "colormap",
+      "arguments": {"data": {"from_node": "scaled"}, "colormap": {"from_node": "cmap"}}
+    },
+    "save": {
+      "process_id": "save_result",
+      "arguments": {"data": {"from_node": "colored"}, "format": "PNG"},
+      "result": true
+    }
+  }
+}

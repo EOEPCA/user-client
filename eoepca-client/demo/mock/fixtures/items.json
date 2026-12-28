@@ -1,0 +1,38 @@
+[
+  {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "id": "S2A_27WVM_20231031_0_L2A",
+    "collection": "sentinel-2-iceland",
+    "bbox": [
+      -23.11336465573054,
+      63.924500361371166,
+      -20.793637446475586,
+      64.92398659290882
+    ],
+    "geometry": null,
+    "properties": {
+      "datetime": "2023-10-31T13:03:57.173000Z"
+    },
+    "links": [],
+    "assets": {}
+  },
+  {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "id": "S2B_27WVM_20231029_0_L2A",
+    "collection": "sentinel-2-iceland",
+    "bbox": [
+      -23.114545771039616,
+      63.924500361371166,
+      -20.793637446475586,
+      64.92398659290882
+    ],
+    "geometry": null,
+    "properties": {
+      "datetime": "2023-10-29T13:13:57.648000Z"
+    },
+    "links": [],
+    "assets": {}
+  }
+]
