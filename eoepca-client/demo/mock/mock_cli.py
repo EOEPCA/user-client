@@ -51,16 +51,28 @@ def _b64(data: dict[str, Any]) -> str:
 # --- auth ---------------------------------------------------------------
 
 
-def login(profile: Any, *, username: str | None = None, password: str | None = None,
-          prompt: Any = None, **_: Any) -> Any:
+def login(
+    profile: Any,
+    *,
+    username: str | None = None,
+    password: str | None = None,
+    prompt: Any = None,
+    **_: Any,
+) -> Any:
     state = _state()
     if state.get("logged_in") and not (username and password):
         return None
     if not (username and password) and prompt is not None:
         username, password = prompt()
     _latency(0.8)
-    _save({**state, "logged_in": True, "username": username or "eric",
-           "exp": int(time.time()) + 300})
+    _save(
+        {
+            **state,
+            "logged_in": True,
+            "username": username or "eric",
+            "exp": int(time.time()) + 300,
+        }
+    )
     return True
 
 
@@ -68,7 +80,11 @@ def get_bearer(profile: Any) -> str | None:
     state = _state()
     if not state.get("logged_in"):
         return None
-    claims = {"preferred_username": state["username"], "iss": ISSUER, "exp": state["exp"]}
+    claims = {
+        "preferred_username": state["username"],
+        "iss": ISSUER,
+        "exp": state["exp"],
+    }
     return f"{_b64({'alg': 'none'})}.{_b64(claims)}."
 
 
@@ -98,8 +114,9 @@ def stac(self: EoApi) -> Any:
     return SimpleNamespace(search=search)
 
 
-def download_asset(self: EoApi, collection: str, item_id: str, asset_key: str,
-                   dest: Path) -> Path:
+def download_asset(
+    self: EoApi, collection: str, item_id: str, asset_key: str, dest: Path
+) -> Path:
     _latency(1.2)
     shutil.copy(FIXTURES / "thumbnail.jpg", dest)
     return dest
@@ -113,7 +130,9 @@ def add_item(self: StacTx, collection: str, path_or_url: str) -> StacItemRef:
     _latency(0.8)
     item = json.loads(Path(path_or_url).read_text())
     state = _state()
-    state["items"] = [i for i in state.get("items", []) if i["id"] != item["id"]] + [item]
+    state["items"] = [i for i in state.get("items", []) if i["id"] != item["id"]] + [
+        item
+    ]
     _save(state)
     return StacItemRef.from_stac_dict(item)
 
@@ -133,9 +152,13 @@ class Workspace:
 
     def credentials(self) -> S3Credentials:
         _latency(0.8)
-        return S3Credentials(bucketname=self.bucket_name, access="x", secret="x",
-                             endpoint="https://minio.develop.eoepca.org",
-                             region="eoepca-demo")
+        return S3Credentials(
+            bucketname=self.bucket_name,
+            access="x",
+            secret="x",
+            endpoint="https://minio.develop.eoepca.org",
+            region="eoepca-demo",
+        )
 
     def list_objects(self, prefix: str = "") -> list[str]:
         _latency(1.0)

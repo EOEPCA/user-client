@@ -32,20 +32,49 @@ SCAN_W, SCAN_H = 160, 90
 
 def probe(video: Path) -> tuple[int, int]:
     out = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-         "stream=width,height", "-of", "json", str(video)],
-        check=True, capture_output=True, text=True,
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height",
+            "-of",
+            "json",
+            str(video),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout
     stream = json.loads(out)["streams"][0]
     return stream["width"], stream["height"]
 
 
-def frames(video: Path, fps: float, size: tuple[int, int], start: float = 0.0,
-           count: int | None = None) -> np.ndarray:
+def frames(
+    video: Path,
+    fps: float,
+    size: tuple[int, int],
+    start: float = 0.0,
+    count: int | None = None,
+) -> np.ndarray:
     w, h = size
-    cmd = ["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-i", str(video),
-           "-vf", f"fps={fps},scale={w}:{h}:flags=area", "-f", "rawvideo",
-           "-pix_fmt", "rgb24"]
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-ss",
+        f"{start:.3f}",
+        "-i",
+        str(video),
+        "-vf",
+        f"fps={fps},scale={w}:{h}:flags=area",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+    ]
     if count:
         cmd += ["-frames:v", str(count)]
     raw = subprocess.run([*cmd, "-"], check=True, capture_output=True).stdout
@@ -75,7 +104,9 @@ def find_intervals(video: Path) -> list[tuple[float, float]]:
     return intervals
 
 
-def bounding_box(video: Path, size: tuple[int, int], t: float) -> tuple[int, int, int, int]:
+def bounding_box(
+    video: Path, size: tuple[int, int], t: float
+) -> tuple[int, int, int, int]:
     frame = frames(video, 1, size, start=t, count=1)[0]
     background = np.median(frame[-20:, -20:].reshape(-1, 3), axis=0)
     mask = image_mask(frame, background)
@@ -101,7 +132,10 @@ def main(video: Path) -> None:
     size = probe(video)
     intervals = find_intervals(video)
     if len(intervals) != len(IMAGES):
-        sys.exit(f"Expected {len(IMAGES)} image segments, found {len(intervals)}: {intervals}")
+        sys.exit(
+            f"Expected {len(IMAGES)} image segments, "
+            f"found {len(intervals)}: {intervals}"
+        )
 
     inputs, filters, last = ["-i", str(video)], [], "0:v"
     for n, (image, (start, end)) in enumerate(zip(IMAGES, intervals, strict=True), 1):
@@ -118,9 +152,26 @@ def main(video: Path) -> None:
 
     tmp = video.with_suffix(".tmp.mp4")
     subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(filters),
-         "-map", f"[{last}]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
-         "-movflags", "+faststart", str(tmp)],
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            *inputs,
+            "-filter_complex",
+            ";".join(filters),
+            "-map",
+            f"[{last}]",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "18",
+            "-movflags",
+            "+faststart",
+            str(tmp),
+        ],
         check=True,
     )
     tmp.replace(video)
